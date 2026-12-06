@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astra | Assignment Tracker</title>
+    
+    <!-- Chic minimalist star favicon for Astra -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,10 58,42 90,50 58,58 50,90 42,58 10,50 42,42' fill='%232D3748'/></svg>">
+    
+    <!-- Google Fonts: Playfair Display for headers, Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        charcoal: '#2D3748',
+                        brick: '#A85751',
+                        surface: '#FAFAFA'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFFFF;
+            color: #2D3748;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Custom scrollbar for a premium feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E2E8F0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #CBD5E1;
+        }
+
+        /* Checkbox Styling */
+        .custom-checkbox {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .custom-checkbox:checked {
+            background-color: #2D3748;
+            border-color: #2D3748;
+        }
+        .custom-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            width: 4px;
+            height: 9px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            margin-top: -2px;
+        }
+        .custom-checkbox:hover {
+            border-color: #94A3B8;
+        }
+
+        /* Dark Mode Checkbox for Exams */
+        .custom-checkbox-exam {
+            border-color: #64748B;
+        }
+        .custom-checkbox-exam:checked {
+            background-color: white;
+            border-color: white;
+        }
+        .custom-checkbox-exam:checked::after {
+            border-color: #2D3748;
+        }
+
+        /* Modals and Transitions */
+        .modal-overlay {
+            backdrop-filter: blur(4px);
+            transition: opacity 0.3s ease;
+        }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-active { border-bottom: 2px solid #2D3748; color: #2D3748; font-weight: 500; }
+        .tab-inactive { color: #94A3B8; border-bottom: 2px solid transparent; }
+        
+        input, select { outline: none; }
+        input:focus, select:focus { border-color: #94A3B8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <header class="w-full max-w-6xl mx-auto px-6 py-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-gray-100">
+        <div>
+            <h1 class="text-4xl font-serif font-semibold tracking-tight text-charcoal">Astra.</h1>
+            <p class="text-sm text-gray-400 mt-1">Assignment Tracker</p>
+        </div>
+        
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Global Toggles & Actions -->
+            <button id="toggleCompletedBtn" class="text-sm text-gray-500 hover:text-charcoal px-3 py-2 transition-colors">
+                Show Completed
+            </button>
+            <button onclick="openModal('settingsModal')" class="text-sm text-gray-500 hover:text-charcoal px-3 py-2 transition-colors">
+                Classes
+            </button>
+            <button onclick="openModal('addModal')" class="bg-charcoal text-white text-sm px-5 py-2 rounded-full hover:bg-gray-800 transition-colors shadow-sm">
+                + Add Assignment
+            </button>
+        </div>
+    </header>
+
+    <nav class="w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between border-b border-gray-100 mb-8">
+        <div class="flex gap-6" id="viewTabs">
+            <button onclick="switchView('master')" id="tab-master" class="tab-active pb-2 transition-colors">Master List</button>
+            <button onclick="switchView('daily')" id="tab-daily" class="tab-inactive pb-2 transition-colors">Daily View</button>
+            <button onclick="switchView('weekly')" id="tab-weekly" class="tab-inactive pb-2 transition-colors">Weekly View</button>
+        </div>
+        
+        <!-- Filter specifically for Master List -->
+        <div id="masterFilterContainer" class="hidden">
+            <select id="classFilter" onchange="renderActiveView()" class="text-sm bg-transparent border-none text-gray-500 cursor-pointer">
+                <option value="all">All Classes</option>
+                <!-- Filled dynamically -->
+            </select>
+        </div>
+    </nav>
+
+    <main class="flex-grow w-full max-w-6xl mx-auto px-6 pb-20">
+        
+        <!-- View 1: Master List -->
+        <div id="view-master" class="hidden fade-in">
+            <div id="masterListContainer" class="flex flex-col gap-2">
+                <!-- Rows injected via JS -->
+            </div>
+            <div id="emptyMaster" class="hidden py-20 text-center text-gray-400 font-serif text-lg italic">
+                No assignments found. You're all caught up!
+            </div>
+        </div>
+
+        <!-- View 2: Daily View -->
+        <div id="view-daily" class="hidden fade-in">
+            <!-- Navigation Header -->
+            <div class="flex justify-between items-center mb-6 border-b border-gray-100 pb-4">
+                <button onclick="changeDailyOffset(-1)" class="p-2 text-gray-400 hover:text-charcoal transition-colors rounded-full hover:bg-gray-50" id="dailyPrevBtn"></button>
+                <h2 id="dailyViewTitle" class="font-serif text-2xl text-charcoal">Due Today</h2>
+                <button onclick="changeDailyOffset(1)" class="p-2 text-gray-400 hover:text-charcoal transition-colors rounded-full hover:bg-gray-50" id="dailyNextBtn"></button>
+            </div>
+
+            <div id="dailyDueContainer" class="flex flex-col gap-2 mb-12">
+                <!-- Injected via JS -->
+            </div>
+            
+            <!-- On Deck -->
+            <h2 class="font-serif text-xl mb-4 text-gray-400 flex items-center gap-2">
+                On Deck 
+                <span class="text-sm font-sans font-normal">(Pinned or Class Meets This Day)</span>
+            </h2>
+            <div id="dailyDeckContainer" class="flex flex-col gap-2 opacity-80">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- View 3: Weekly View -->
+        <div id="view-weekly" class="hidden fade-in">
+            <!-- Navigation Header -->
+            <div class="flex justify-between items-center mb-8 border-b border-gray-100 pb-4">
+                <button onclick="changeWeeklyOffset(-1)" class="p-2 text-gray-400 hover:text-charcoal transition-colors rounded-full hover:bg-gray-50" id="weeklyPrevBtn"></button>
+                <h2 id="weeklyViewTitle" class="font-serif text-2xl text-charcoal">This Week</h2>
+                <button onclick="changeWeeklyOffset(1)" class="p-2 text-gray-400 hover:text-charcoal transition-colors rounded-full hover:bg-gray-50" id="weeklyNextBtn"></button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
+                <!-- Monday -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2">Monday</h3>
+                    <div id="week-1" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+                <!-- Tuesday -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2">Tuesday</h3>
+                    <div id="week-2" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+                <!-- Wednesday -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2">Wednesday</h3>
+                    <div id="week-3" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+                <!-- Thursday -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2">Thursday</h3>
+                    <div id="week-4" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+                <!-- Friday -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2">Friday</h3>
+                    <div id="week-5" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+                <!-- Weekend -->
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-serif text-lg border-b border-gray-100 pb-2 text-gray-500">Weekend</h3>
+                    <div id="week-6" class="flex flex-col gap-2 min-h-[100px]"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODALS -->
+
+    <!-- Add Assignment Modal -->
+    <div id="addModal" class="fixed inset-0 bg-black/10 modal-overlay hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-white z-10">
+                <h2 class="font-serif text-2xl text-charcoal">Add Assignment</h2>
+                <button onclick="closeModal('addModal')" class="text-gray-400 hover:text-charcoal text-xl">&times;</button>
+            </div>
+            
+            <div class="flex border-b border-gray-100 px-6">
+                <button onclick="switchAddTab('single')" id="addTab-single" class="py-3 mr-6 text-sm tab-active">Single Entry</button>
+                <button onclick="switchAddTab('batch')" id="addTab-batch" class="py-3 text-sm tab-inactive">Batch Entry</button>
+            </div>
+
+            <div class="overflow-y-auto p-6 flex-grow">
+                <!-- Single Entry Form -->
+                <form id="singleEntryForm" class="flex flex-col gap-5">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Select Class</label>
+                        <select id="singleClass" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-surface"></select>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2 border border-gray-100 p-3 rounded-lg bg-gray-50/50">
+                        <input type="text" id="singleName" required placeholder="Assignment Name" class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                        <div class="flex gap-2">
+                            <input type="date" id="singleDate" required class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                            <input type="time" id="singleTime" required value="23:59" class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                        </div>
+                        <div class="flex gap-4 mt-1">
+                            <label for="singleMajor" class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                                <input type="checkbox" id="singleMajor" class="custom-checkbox w-3.5 h-3.5"> Major
+                            </label>
+                            <label for="singleExam" class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                                <input type="checkbox" id="singleExam" class="custom-checkbox w-3.5 h-3.5"> Exam
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-charcoal text-white rounded-lg py-2 mt-2 text-sm font-medium hover:bg-gray-800">Save Assignment</button>
+                </form>
+
+                <!-- Batch Entry Form -->
+                <form id="batchEntryForm" class="hidden flex flex-col gap-5">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Select Target Class</label>
+                        <select id="batchClass" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-surface"></select>
+                    </div>
+                    
+                    <div id="batchRowsContainer" class="flex flex-col gap-3 max-h-[40vh] overflow-y-auto pr-2">
+                        <!-- Rows injected via JS -->
+                    </div>
+                    
+                    <button type="button" onclick="addBatchRow()" class="text-sm text-gray-500 hover:text-charcoal border border-dashed border-gray-300 rounded-lg py-2 transition-colors">
+                        + Add Another Row
+                    </button>
+                    
+                    <button type="submit" class="w-full bg-charcoal text-white rounded-lg py-2 mt-4 text-sm font-medium hover:bg-gray-800">Save Batch</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Assignment Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/10 modal-overlay hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-white z-10">
+                <h2 class="font-serif text-2xl text-charcoal">Edit Assignment</h2>
+                <button onclick="closeModal('editModal')" class="text-gray-400 hover:text-charcoal text-xl">&times;</button>
+            </div>
+            
+            <div class="overflow-y-auto p-6 flex-grow">
+                <form id="editEntryForm" class="flex flex-col gap-5">
+                    <input type="hidden" id="editId">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Select Class</label>
+                        <select id="editClass" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-surface"></select>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2 border border-gray-100 p-3 rounded-lg bg-gray-50/50">
+                        <input type="text" id="editName" required placeholder="Assignment Name" class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                        <div class="flex gap-2">
+                            <input type="date" id="editDate" required class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                            <input type="time" id="editTime" required class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-white">
+                        </div>
+                        <div class="flex gap-4 mt-1">
+                            <label for="editMajorCheck" class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                                <input type="checkbox" id="editMajorCheck" class="custom-checkbox w-3.5 h-3.5"> Major
+                            </label>
+                            <label for="editExamCheck" class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                                <input type="checkbox" id="editExamCheck" class="custom-checkbox w-3.5 h-3.5"> Exam
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-charcoal text-white rounded-lg py-2 mt-2 text-sm font-medium hover:bg-gray-800">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings / Classes Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/10 modal-overlay hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-white z-10">
+                <h2 class="font-serif text-2xl text-charcoal">Manage Classes</h2>
+                <button onclick="closeModal('settingsModal')" class="text-gray-400 hover:text-charcoal text-xl">&times;</button>
+            </div>
+            
+            <div class="overflow-y-auto p-6 flex-grow flex flex-col gap-6">
+                <!-- List of existing classes -->
+                <div id="classesListContainer" class="flex flex-col gap-3">
+                    <!-- Injected via JS -->
+                </div>
+
+                <div class="border-t border-gray-100 pt-6">
+                    <h3 class="font-serif text-lg mb-3">Add New Class</h3>
+                    <form id="addClassForm" class="flex flex-col gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Class Name</label>
+                            <input type="text" id="newClassName" required placeholder="e.g., Biology 101" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-surface">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 uppercase mb-2">Class Color</label>
+                            <div class="flex gap-3 flex-wrap">
+                                <!-- Preset colors -->
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#708090" checked class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#708090] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#9DC183" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#9DC183] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#DCAE96" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#DCAE96] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#BDB0D0" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#BDB0D0] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#A8B8D0" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#A8B8D0] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <!-- New Extended Chic Colors -->
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#B5838D" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#B5838D] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#E5989B" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#E5989B] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#6D6875" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#6D6875] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#83C5BE" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#83C5BE] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                                <label class="cursor-pointer"><input type="radio" name="classColor" value="#D4A373" class="hidden peer"><div class="w-6 h-6 rounded-full bg-[#D4A373] ring-offset-2 peer-checked:ring-2 ring-gray-400"></div></label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 uppercase mb-2">Meeting Days (Triggers "On Deck")</label>
+                            <div class="flex gap-2 flex-wrap" id="meetingDaysChecks">
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="1" class="custom-checkbox w-4 h-4"> Mon</label>
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="2" class="custom-checkbox w-4 h-4"> Tue</label>
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="3" class="custom-checkbox w-4 h-4"> Wed</label>
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="4" class="custom-checkbox w-4 h-4"> Thu</label>
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="5" class="custom-checkbox w-4 h-4"> Fri</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full border border-gray-200 text-charcoal rounded-lg py-2 mt-2 text-sm font-medium hover:bg-gray-50">Add Class</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let appState = {
+            classes: [], // {id, name, color, days: []}
+            assignments: [], // {id, title, classId, dueDate, dueTime, isMajor, isCompleted, isPinned}
+            currentView: 'master', // master, daily, weekly
+            showCompleted: false,
+            filterClassId: 'all',
+            dailyOffset: 0,
+            weeklyOffset: 0
+        };
+
+        // --- ICONS (Inline SVGs for minimalism) ---
+        const icons = {
+            pinOutline: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M227.32,156.69l-40-40A15.89,15.89,0,0,0,176,112V48h8a8,8,0,0,0,0-16H72a8,8,0,0,0,0,16h8v64a15.89,15.89,0,0,0,4.69,11.31l-40,40A16,16,0,0,0,56,192H120v48a8,8,0,0,0,16,0V192h64a16,16,0,0,0,11.32-35.31ZM187.31,176H68.69l34.65-34.66A31.83,31.83,0,0,0,112.69,118.7V48h30.62v70.7a31.83,31.83,0,0,0,9.35,22.64Z"></path></svg>`,
+            pinFilled: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M231.39,152.61l-40-40A15.89,15.89,0,0,0,176,101.31V48h8a8,8,0,0,0,0-16H72a8,8,0,0,0,0,16h8v53.31a15.89,15.89,0,0,0,4.69,11.3l-40,40A16,16,0,0,0,56,184H120v56a8,8,0,0,0,16,0V184h64A16,16,0,0,0,231.39,152.61Z"></path></svg>`,
+            major: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#A85751" viewBox="0 0 256 256"><path d="M241,118.73,137.27,15A16,16,0,0,0,118.73,15L15,118.73a16,16,0,0,0,0,18.54L118.73,241a16,16,0,0,0,22.54,0L241,137.27A16,16,0,0,0,241,118.73Z"></path></svg>`,
+            trash: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg>`,
+            edit: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg>`,
+            chevronLeft: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path></svg>`,
+            chevronRight: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>`
+        };
+
+        // --- LOCAL STORAGE HELPERS ---
+        function loadData() {
+            const saved = localStorage.getItem('astraState');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                appState.classes = parsed.classes || [];
+                appState.assignments = parsed.assignments || [];
+            }
+        }
+        function saveData() {
+            localStorage.setItem('astraState', JSON.stringify({
+                classes: appState.classes,
+                assignments: appState.assignments
+            }));
+        }
+        function generateId() { return Math.random().toString(36).substr(2, 9); }
+
+        // --- STREAMING_CHUNK:Date and Time Helper Functions... ---
+        function getLocalTodayString() {
+            const d = new Date();
+            // Pad correctly to YYYY-MM-DD in local time
+            const offset = d.getTimezoneOffset();
+            const local = new Date(d.getTime() - (offset*60*1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function formatTime12h(time24) {
+            if (!time24) return '';
+            let [h, m] = time24.split(':');
+            h = parseInt(h);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            h = h ? h : 12;
+            return `${h}:${m} ${ampm}`;
+        }
+
+        function formatDateReadable(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            const date = new Date(y, m-1, d);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+
+        function calculateDaysLeft(dateStr, isExam = false) {
+            const [y, m, d] = dateStr.split('-');
+            const due = new Date(y, m-1, d);
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            
+            const diffTime = due - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) return `<span class="${isExam ? 'text-[#E5989B]' : 'text-brick'} font-medium">Overdue</span>`;
+            if (diffDays === 0) return `Today`;
+            if (diffDays === 1) return `Tomorrow`;
+            return `In ${diffDays} days`;
+        }
+
+        function getClassObj(id) {
+            return appState.classes.find(c => c.id === id) || { name: 'Unknown', color: '#ccc' };
+        }
+
+        // --- STREAMING_CHUNK:Core Rendering Logic... ---
+        function generateAssignmentHTML(a, options = {}) {
+            const cls = getClassObj(a.classId);
+            const isCompleted = a.isCompleted;
+            const displayCompleted = isCompleted ? 'opacity-50 line-through' : '';
+            const is1159 = a.dueTime === '23:59';
+            const isExam = a.isExam;
+            
+            // Add a subtle tag if this is an auto-suggested "get ahead" item
+            const autoBadge = options.isAutoDeck ? `<span class="text-[10px] ${isExam ? 'text-gray-300' : 'text-gray-400'} italic font-normal ml-2">Class today</span>` : '';
+            
+            // Exam Inverted Styling
+            const containerClasses = isExam 
+                ? 'bg-charcoal text-white rounded-lg my-1 shadow-sm hover:bg-gray-800' 
+                : 'border-b border-gray-100 hover:bg-gray-50/50 text-charcoal';
+            const dateText = isExam ? 'text-gray-300' : 'text-gray-700';
+            const timeText = !is1159 && !isCompleted ? (isExam ? 'text-[#E5989B] font-medium' : 'text-brick font-medium') : (isExam ? 'text-gray-400' : 'text-gray-400');
+            const daysLeftText = isExam ? 'text-gray-300' : 'text-gray-500';
+            const iconBtnClass = isExam ? 'text-gray-400 hover:text-white' : 'text-gray-400 hover:text-charcoal';
+            const checkboxClass = isExam ? 'custom-checkbox custom-checkbox-exam' : 'custom-checkbox';
+            
+            return `
+            <div class="flex items-center gap-4 py-3 px-3 transition-colors group ${containerClasses}">
+                <input type="checkbox" class="${checkboxClass} flex-shrink-0" ${isCompleted ? 'checked' : ''} onchange="toggleComplete('${a.id}')">
+                
+                <div class="w-24 flex-shrink-0">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-semibold text-white tracking-wide" style="background-color: ${cls.color}">
+                        ${cls.name}
+                    </span>
+                </div>
+                
+                <div class="flex-grow flex items-center gap-2 min-w-0">
+                    <span class="text-sm font-medium ${displayCompleted} truncate">${a.title}</span>
+                    ${a.isMajor && !isCompleted ? `<span title="Major Assignment">${isExam ? icons.major.replace('#A85751', '#E5989B') : icons.major}</span>` : ''}
+                    ${isExam && !isCompleted ? `<span class="text-[10px] uppercase tracking-wider font-bold opacity-80 ml-1 border border-white/30 px-1.5 py-0.5 rounded">Exam</span>` : ''}
+                    ${autoBadge}
+                </div>
+                
+                <div class="w-36 flex-shrink-0 flex flex-col text-right pr-4">
+                    <span class="text-sm ${dateText}">${formatDateReadable(a.dueDate)}</span>
+                    <span class="text-xs ${timeText}">${formatTime12h(a.dueTime)}</span>
+                </div>
+                
+                <div class="w-24 flex-shrink-0 text-right text-xs ${daysLeftText} hidden sm:block">
+                    ${!isCompleted ? calculateDaysLeft(a.dueDate, isExam) : 'Done'}
+                </div>
+                
+                <div class="w-24 flex-shrink-0 flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onclick="openEditModal('${a.id}')" class="${iconBtnClass}" title="Edit">
+                        ${icons.edit}
+                    </button>
+                    <button onclick="togglePin('${a.id}')" class="${iconBtnClass}" title="Pin to 'On Deck'">
+                        ${a.isPinned ? icons.pinFilled : icons.pinOutline}
+                    </button>
+                    <button onclick="deleteAssignment('${a.id}')" class="${iconBtnClass} hover:text-brick" title="Delete">
+                        ${icons.trash}
+                    </button>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderMasterView() {
+            const container = document.getElementById('masterListContainer');
+            const emptyState = document.getElementById('emptyMaster');
+            const filterId = document.getElementById('classFilter').value;
+
+            let filtered = appState.assignments.filter(a => {
+                if (!appState.showCompleted && a.isCompleted) return false;
+                if (filterId !== 'all' && a.classId !== filterId) return false;
+                return true;
+            });
+
+            // Sort logic: closest deadline, then by class
+            filtered.sort((a, b) => {
+                const dateA = new Date(a.dueDate + 'T' + a.dueTime);
+                const dateB = new Date(b.dueDate + 'T' + b.dueTime);
+                if (dateA - dateB !== 0) return dateA - dateB;
+                const clsA = getClassObj(a.classId).name;
+                const clsB = getClassObj(b.classId).name;
+                return clsA.localeCompare(clsB);
+            });
+
+            if(filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                container.innerHTML = filtered.map(a => generateAssignmentHTML(a)).join('');
+            }
+        }
+
+        // --- STREAMING_CHUNK:Rendering Daily View Logic... ---
+        function renderDailyView() {
+            const dueContainer = document.getElementById('dailyDueContainer');
+            const deckContainer = document.getElementById('dailyDeckContainer');
+            const titleEl = document.getElementById('dailyViewTitle');
+            
+            // Set nav buttons
+            document.getElementById('dailyPrevBtn').innerHTML = icons.chevronLeft;
+            document.getElementById('dailyNextBtn').innerHTML = icons.chevronRight;
+
+            // Calculate target date based on offset
+            const targetDate = new Date();
+            targetDate.setDate(targetDate.getDate() + appState.dailyOffset);
+            
+            // Format target date for comparison (YYYY-MM-DD local)
+            const offsetMs = targetDate.getTimezoneOffset();
+            const localTarget = new Date(targetDate.getTime() - (offsetMs * 60 * 1000));
+            const targetStr = localTarget.toISOString().split('T')[0];
+            const targetDayIndex = targetDate.getDay();
+
+            // Calculate the 10-day limit for the "On Deck" auto-suggestions
+            const tenDaysOut = new Date(localTarget);
+            tenDaysOut.setDate(tenDaysOut.getDate() + 10);
+            const limitStr = tenDaysOut.toISOString().split('T')[0];
+
+            // Update Header Title
+            if (appState.dailyOffset === 0) {
+                titleEl.innerText = "Due Today";
+            } else if (appState.dailyOffset === 1) {
+                titleEl.innerText = "Due Tomorrow";
+            } else if (appState.dailyOffset === -1) {
+                titleEl.innerText = "Due Yesterday";
+            } else {
+                titleEl.innerText = targetDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            }
+
+            let allActive = appState.assignments.filter(a => appState.showCompleted ? true : !a.isCompleted);
+            
+            // Due EXACTLY on target date (can include completed if 'Show Completed' is toggled)
+            let dueTargetExact = allActive.filter(a => a.dueDate === targetStr);
+            dueTargetExact.sort((a,b) => a.dueTime.localeCompare(b.dueTime));
+            
+            // OVERDUE: Due before target date, but strictly unfinished (rolls over to the bottom)
+            // ONLY apply this if we are looking at TODAY (dailyOffset === 0)
+            let dueTargetOverdue = [];
+            if (appState.dailyOffset === 0) {
+                dueTargetOverdue = allActive.filter(a => a.dueDate < targetStr && !a.isCompleted);
+                dueTargetOverdue.sort((a,b) => {
+                    if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+                    return a.dueTime.localeCompare(b.dueTime);
+                });
+            }
+
+            // Combine them, overdue at the bottom
+            let dueTarget = [...dueTargetExact, ...dueTargetOverdue];
+            
+            // On Deck (Pinned OR Class meets on this day AND due within 10 days) AND NOT due on this day AND NOT rolling over
+            let onDeck = allActive.filter(a => {
+                // Not in "On Deck" if it's due on this exact day (it's already in the main due list)
+                if(a.dueDate === targetStr) return false; 
+                
+                // Not in "On Deck" if it was due BEFORE the target date (assume it was finished on its due date!)
+                if(a.dueDate < targetStr) return false; 
+
+                // ALWAYS show manually pinned items
+                if(a.isPinned) return true;
+                
+                // AUTO-SUGGESTION LOGIC: Class meets on this day AND assignment is due within 10 days
+                const cls = getClassObj(a.classId);
+                if(cls.days && cls.days.includes(targetDayIndex.toString())) {
+                    if (a.dueDate <= limitStr) {
+                        return true;
+                    }
+                }
+                
+                return false;
+            });
+
+            // Sort On Deck by soonest deadline, then time
+            onDeck.sort((a, b) => {
+                if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+                return a.dueTime.localeCompare(b.dueTime);
+            });
+
+            if(dueTarget.length === 0) {
+                dueContainer.innerHTML = '<p class="text-sm text-gray-400 italic py-2">Nothing due.</p>';
+            } else {
+                dueContainer.innerHTML = dueTarget.map(a => generateAssignmentHTML(a)).join('');
+            }
+
+            if(onDeck.length === 0) {
+                deckContainer.innerHTML = '<p class="text-sm text-gray-400 italic py-2">Nothing on deck.</p>';
+            } else {
+                deckContainer.innerHTML = onDeck.map(a => {
+                    const cls = getClassObj(a.classId);
+                    const isAuto = !a.isPinned && cls.days && cls.days.includes(targetDayIndex.toString());
+                    return generateAssignmentHTML(a, { isAutoDeck: isAuto });
+                }).join('');
+            }
+        }
+
+        // --- STREAMING_CHUNK:Rendering Weekly Grid View... ---
+        function renderWeeklyView() {
+            // Clear current grid
+            for(let i=1; i<=6; i++) {
+                document.getElementById(`week-${i}`).innerHTML = '';
+            }
+
+            const titleEl = document.getElementById('weeklyViewTitle');
+            document.getElementById('weeklyPrevBtn').innerHTML = icons.chevronLeft;
+            document.getElementById('weeklyNextBtn').innerHTML = icons.chevronRight;
+
+            // Figure out the week boundaries (Mon-Sun) based on offset
+            const curr = new Date();
+            curr.setDate(curr.getDate() + (appState.weeklyOffset * 7));
+            
+            const first = curr.getDate() - curr.getDay() + (curr.getDay() === 0 ? -6 : 1); // Get Monday
+            const startOfWeek = new Date(curr.setDate(first));
+            startOfWeek.setHours(0,0,0,0);
+            
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(endOfWeek.getDate() + 6);
+            endOfWeek.setHours(23,59,59,999);
+
+            // Update Header Title
+            const startStr = startOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const endStr = endOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            
+            if (appState.weeklyOffset === 0) {
+                titleEl.innerText = `This Week (${startStr} - ${endStr})`;
+            } else if (appState.weeklyOffset === 1) {
+                titleEl.innerText = `Next Week (${startStr} - ${endStr})`;
+            } else if (appState.weeklyOffset === -1) {
+                titleEl.innerText = `Last Week (${startStr} - ${endStr})`;
+            } else {
+                titleEl.innerText = `Week of ${startStr}`;
+            }
+
+            let weekAssignments = appState.assignments.filter(a => {
+                if(!appState.showCompleted && a.isCompleted) return false;
+                const [y, m, d] = a.dueDate.split('-');
+                const dDate = new Date(y, m-1, d);
+                return dDate >= startOfWeek && dDate <= endOfWeek;
+            });
+
+            // Sort by time within the week
+            weekAssignments.sort((a,b) => a.dueTime.localeCompare(b.dueTime));
+
+            weekAssignments.forEach(a => {
+                const [y, m, d] = a.dueDate.split('-');
+                const dayIndex = new Date(y, m-1, d).getDay(); // 0-6
+                
+                let targetBin;
+                if(dayIndex >= 1 && dayIndex <= 5) targetBin = dayIndex; // Mon-Fri (1-5)
+                else targetBin = 6; // Weekend (0 or 6)
+
+                const cls = getClassObj(a.classId);
+                const is1159 = a.dueTime === '23:59';
+                const isExam = a.isExam;
+                
+                // Clock icon SVG (chic and minimal)
+                const clockIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>`;
+                
+                const cardClasses = isExam 
+                    ? `bg-charcoal border-charcoal text-white` 
+                    : `bg-surface border-gray-100 text-charcoal hover:border-gray-200`;
+                const timeColor = !is1159 && !a.isCompleted ? (isExam ? 'text-[#E5989B]' : 'text-brick') : (isExam ? 'text-gray-400' : 'text-gray-400');
+                const checkboxClass = isExam ? 'custom-checkbox custom-checkbox-exam' : 'custom-checkbox';
+                const actionIconClass = isExam ? 'text-gray-400 hover:text-white' : 'text-gray-400 hover:text-charcoal';
+                
+                // Truncate logic on title and icons inline
+                const card = `
+                <div class="${cardClasses} rounded-xl p-3 flex flex-col gap-1.5 relative group transition-colors ${a.isCompleted ? 'opacity-50' : ''}">
+                    <div class="flex justify-between items-start mb-0.5">
+                        <div class="flex gap-1 items-center">
+                            <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-semibold text-white uppercase" style="background-color: ${cls.color}">${cls.name}</span>
+                            ${isExam && !a.isCompleted ? `<span class="text-[8px] uppercase tracking-wider font-bold opacity-80 border border-white/30 px-1 py-0.5 rounded ml-1">Exam</span>` : ''}
+                        </div>
+                        <div class="flex gap-1.5 items-center">
+                            <button onclick="openEditModal('${a.id}')" class="opacity-0 group-hover:opacity-100 ${actionIconClass} transition-opacity" title="Edit">${icons.edit}</button>
+                            <input type="checkbox" class="${checkboxClass} w-4 h-4 flex-shrink-0" ${a.isCompleted ? 'checked' : ''} onchange="toggleComplete('${a.id}')">
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-sm font-medium leading-tight truncate ${a.isCompleted ? 'line-through' : ''}" title="${a.title}">
+                            ${a.title}
+                        </span>
+                        <div class="flex-shrink-0 flex items-center gap-1">
+                            ${a.isMajor && !a.isCompleted ? `<span title="Major">${isExam ? icons.major.replace('#A85751', '#E5989B') : icons.major}</span>` : ''}
+                            ${!is1159 ? `<span class="${timeColor}" title="Due at ${formatTime12h(a.dueTime)}">${clockIcon}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+                `;
+                document.getElementById(`week-${targetBin}`).innerHTML += card;
+            });
+        }
+
+        // --- STREAMING_CHUNK:Interactions (Complete, Pin, Delete)... ---
+        function toggleComplete(id) {
+            const a = appState.assignments.find(x => x.id === id);
+            if(a) {
+                a.isCompleted = !a.isCompleted;
+                saveData();
+                renderActiveView();
+            }
+        }
+
+        function togglePin(id) {
+            const a = appState.assignments.find(x => x.id === id);
+            if(a) {
+                a.isPinned = !a.isPinned;
+                saveData();
+                renderActiveView();
+            }
+        }
+
+        function deleteAssignment(id) {
+            appState.assignments = appState.assignments.filter(x => x.id !== id);
+            saveData();
+            renderActiveView();
+        }
+
+        // --- STREAMING_CHUNK:Modals and Form Handling... ---
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if(id === 'settingsModal') renderSettingsClasses();
+            if(id === 'addModal') updateClassSelects();
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function switchAddTab(tab) {
+            const singleBtn = document.getElementById('addTab-single');
+            const batchBtn = document.getElementById('addTab-batch');
+            const singleForm = document.getElementById('singleEntryForm');
+            const batchForm = document.getElementById('batchEntryForm');
+            
+            if(tab === 'single') {
+                singleBtn.className = 'py-3 mr-6 text-sm tab-active';
+                batchBtn.className = 'py-3 text-sm tab-inactive';
+                singleForm.classList.remove('hidden');
+                batchForm.classList.add('hidden');
+            } else {
+                batchBtn.className = 'py-3 text-sm tab-active';
+                singleBtn.className = 'py-3 mr-6 text-sm tab-inactive';
+                batchForm.classList.remove('hidden');
+                singleForm.classList.add('hidden');
+            }
+        }
+
+        // Single Entry Submit
+        document.getElementById('singleEntryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const classId = document.getElementById('singleClass').value;
+            if(!classId) return alert('Please create a class in Settings first.');
+
+            appState.assignments.push({
+                id: generateId(),
+                classId: classId,
+                title: document.getElementById('singleName').value,
+                dueDate: document.getElementById('singleDate').value,
+                dueTime: document.getElementById('singleTime').value,
+                isMajor: document.getElementById('singleMajor').checked,
+                isExam: document.getElementById('singleExam').checked,
+                isCompleted: false,
+                isPinned: false
+            });
+            
+            saveData();
+            e.target.reset();
+            document.getElementById('singleTime').value = '23:59';
+            closeModal('addModal');
+            renderActiveView();
+        });
+
+        // --- STREAMING_CHUNK:Edit Entry Logic... ---
+        function openEditModal(id) {
+            const a = appState.assignments.find(x => x.id === id);
+            if (!a) return;
+            
+            // Populate Class dropdown in edit modal
+            const editClassSelect = document.getElementById('editClass');
+            editClassSelect.innerHTML = appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            
+            // Set values
+            document.getElementById('editId').value = a.id;
+            document.getElementById('editClass').value = a.classId;
+            document.getElementById('editName').value = a.title;
+            document.getElementById('editDate').value = a.dueDate;
+            document.getElementById('editTime').value = a.dueTime;
+            document.getElementById('editMajorCheck').checked = a.isMajor;
+            document.getElementById('editExamCheck').checked = a.isExam;
+            
+            openModal('editModal');
+        }
+
+        document.getElementById('editEntryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const a = appState.assignments.find(x => x.id === id);
+            
+            if (a) {
+                a.classId = document.getElementById('editClass').value;
+                a.title = document.getElementById('editName').value;
+                a.dueDate = document.getElementById('editDate').value;
+                a.dueTime = document.getElementById('editTime').value;
+                a.isMajor = document.getElementById('editMajorCheck').checked;
+                a.isExam = document.getElementById('editExamCheck').checked;
+                
+                saveData();
+                closeModal('editModal');
+                renderActiveView();
+            }
+        });
+
+        // --- STREAMING_CHUNK:Batch Entry Logic... ---
+        let batchRows = 0;
+        function addBatchRow() {
+            batchRows++;
+            const rowHtml = `
+            <div class="flex gap-2 items-end border border-gray-100 p-3 rounded-lg bg-gray-50/50 batch-row" id="batchRow-${batchRows}">
+                <div class="flex-grow flex flex-col gap-2">
+                    <input type="text" required placeholder="Assignment Name" class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm row-title bg-white">
+                    <div class="flex gap-2">
+                        <input type="date" required class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm row-date bg-white">
+                        <input type="time" required value="23:59" class="w-full border border-gray-200 rounded px-2 py-1.5 text-sm row-time bg-white">
+                    </div>
+                    <div class="flex gap-4 mt-1">
+                        <label class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                            <input type="checkbox" class="custom-checkbox w-3.5 h-3.5 row-major"> Major
+                        </label>
+                        <label class="flex items-center gap-1 text-xs text-charcoal cursor-pointer">
+                            <input type="checkbox" class="custom-checkbox w-3.5 h-3.5 row-exam"> Exam
+                        </label>
+                    </div>
+                </div>
+                <button type="button" onclick="document.getElementById('batchRow-${batchRows}').remove()" class="text-gray-400 hover:text-brick mb-1 p-2">
+                    &times;
+                </button>
+            </div>
+            `;
+            document.getElementById('batchRowsContainer').insertAdjacentHTML('beforeend', rowHtml);
+        }
+
+        document.getElementById('batchEntryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const classId = document.getElementById('batchClass').value;
+            if(!classId) return alert('Please create a class in Settings first.');
+
+            const rows = document.querySelectorAll('.batch-row');
+            if(rows.length === 0) return;
+
+            rows.forEach(row => {
+                const title = row.querySelector('.row-title').value;
+                const date = row.querySelector('.row-date').value;
+                const time = row.querySelector('.row-time').value;
+                const major = row.querySelector('.row-major').checked;
+                const exam = row.querySelector('.row-exam').checked;
+
+                if(title && date && time) {
+                    appState.assignments.push({
+                        id: generateId(),
+                        classId: classId,
+                        title: title,
+                        dueDate: date,
+                        dueTime: time,
+                        isMajor: major,
+                        isExam: exam,
+                        isCompleted: false,
+                        isPinned: false
+                    });
+                }
+            });
+
+            saveData();
+            document.getElementById('batchRowsContainer').innerHTML = '';
+            addBatchRow(); // Reset to one blank row
+            closeModal('addModal');
+            renderActiveView();
+        });
+
+        // --- STREAMING_CHUNK:Class Management Settings... ---
+        function updateClassSelects() {
+            const single = document.getElementById('singleClass');
+            const batch = document.getElementById('batchClass');
+            const filter = document.getElementById('classFilter');
+            
+            const optionsHtml = appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            
+            single.innerHTML = optionsHtml;
+            batch.innerHTML = optionsHtml;
+            filter.innerHTML = `<option value="all">All Classes</option>` + optionsHtml;
+        }
+
+        function renderSettingsClasses() {
+            const container = document.getElementById('classesListContainer');
+            if(appState.classes.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 italic">No classes added yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = appState.classes.map(c => {
+                const dayMap = {1:'M', 2:'T', 3:'W', 4:'Th', 5:'F'};
+                const daysStr = c.days && c.days.length > 0 ? c.days.map(d => dayMap[d]).join(', ') : 'None';
+                
+                return `
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 rounded-full" style="background-color: ${c.color}"></div>
+                        <div>
+                            <div class="text-sm font-medium">${c.name}</div>
+                            <div class="text-[10px] text-gray-400 uppercase tracking-wider">Meets: ${daysStr}</div>
+                        </div>
+                    </div>
+                    <button onclick="deleteClass('${c.id}')" class="text-gray-400 hover:text-brick" title="Remove Class">${icons.trash}</button>
+                </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('addClassForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('newClassName').value;
+            const color = document.querySelector('input[name="classColor"]:checked').value;
+            
+            // Get selected days
+            const days = Array.from(document.querySelectorAll('#meetingDaysChecks input:checked')).map(cb => cb.value);
+
+            appState.classes.push({ id: generateId(), name, color, days });
+            saveData();
+            
+            e.target.reset();
+            renderSettingsClasses();
+            updateClassSelects();
+            renderActiveView(); // In case "On Deck" updates
+        });
+
+        function deleteClass(id) {
+            // Also optionally delete associated assignments, or warn? 
+            // For minimalist, let's keep it simple: just delete the class. Assignments will show 'Unknown'.
+            appState.classes = appState.classes.filter(c => c.id !== id);
+            saveData();
+            renderSettingsClasses();
+            updateClassSelects();
+            renderActiveView();
+        }
+
+        // Close modals on overlay click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.classList.add('hidden');
+            }
+        }
+
+        function switchView(view) {
+            appState.currentView = view;
+            
+            // Update Tabs UI
+            ['master', 'daily', 'weekly'].forEach(v => {
+                const tab = document.getElementById(`tab-${v}`);
+                if (v === view) {
+                    tab.className = 'tab-active pb-2 transition-colors';
+                    document.getElementById(`view-${v}`).classList.remove('hidden');
+                } else {
+                    tab.className = 'tab-inactive pb-2 transition-colors';
+                    document.getElementById(`view-${v}`).classList.add('hidden');
+                }
+            });
+
+            // Show/hide master list specific filter
+            const filterContainer = document.getElementById('masterFilterContainer');
+            if (view === 'master') {
+                filterContainer.classList.remove('hidden');
+            } else {
+                filterContainer.classList.add('hidden');
+            }
+            
+            // Reset offsets when switching views so you aren't stuck in the future
+            appState.dailyOffset = 0;
+            appState.weeklyOffset = 0;
+
+            renderActiveView();
+        }
+
+        function renderActiveView() {
+            if (appState.currentView === 'master') renderMasterView();
+            else if (appState.currentView === 'daily') renderDailyView();
+            else if (appState.currentView === 'weekly') renderWeeklyView();
+        }
+
+        function changeDailyOffset(offset) {
+            appState.dailyOffset += offset;
+            renderDailyView();
+        }
+
+        function changeWeeklyOffset(offset) {
+            appState.weeklyOffset += offset;
+            renderWeeklyView();
+        }
+
+        function initApp() {
+            loadData();
+            updateClassSelects();
+            
+            // Add a blank row to the batch entry form so it's ready to go
+            addBatchRow();
+            
+            // Setup toggle completed button logic
+            const toggleCompletedBtn = document.getElementById('toggleCompletedBtn');
+            toggleCompletedBtn.addEventListener('click', () => {
+                appState.showCompleted = !appState.showCompleted;
+                toggleCompletedBtn.innerText = appState.showCompleted ? 'Hide Completed' : 'Show Completed';
+                toggleCompletedBtn.classList.toggle('text-charcoal');
+                toggleCompletedBtn.classList.toggle('text-gray-500');
+                renderActiveView();
+            });
+
+            // Start the app on the Master view
+            switchView('master'); 
+        }
+
+        // Initial Boot
+        initApp();
+    </script>
+</body>
+</html>
