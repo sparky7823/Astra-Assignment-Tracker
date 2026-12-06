@@ -2,6 +2,8 @@
 
 A solo, AI-assisted assignment-tracker prototype created as a vibe-coding exercise. I used Gemini Canvas to explore the product, set the workflow and visual direction, and iterate on the app's behavior.
 
+**[Open the live demo](https://sparky7823.github.io/Astra-Assignment-Tracker/)**
+
 **Status:** Prototype. This is a single-page browser app; it is not a production service.
 
 ## What it does
@@ -17,6 +19,4 @@ Open `index.html` in a modern browser. The page loads Tailwind CSS and Google Fo
 
 ## AI-assisted build notes
 
-I directed the requirements and design decisions and refined the app through iterative AI-assisted generation and debugging. The implementation in this repository was exported from Gemini Canvas.
-
-This is a learning prototype. Avoid entering sensitive information, and review the implementation before relying on it for real coursework.
+I directed the requirements and design decisions and refined the app through iterative AI-assisted generation and debugging. The implementation in this repository was exported from Gemini Canvas. This is a learning prototype. Avoid entering sensitive information, and review the implementation before relying on it for real coursework.
